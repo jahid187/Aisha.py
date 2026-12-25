@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Aisha AI</title>
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             padding: 0;
@@ -15,8 +20,10 @@
             flex-direction: column;
             align-items: center;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
         }
+
         .header {
             padding: 12px;
             font-size: 20px;
@@ -24,28 +31,86 @@
             color: #ff99cc;
             text-shadow: 0 0 10px rgba(255, 105, 180, 0.5);
         }
+
         .avatar-box {
-            width: 220px;
-            height: 220px;
+            width: 170px;
+            height: 170px;
+            flex-shrink: 0;
             border-radius: 50%;
             overflow: hidden;
-            border: 3px solid #ff66b2;
-            box-shadow: 0 0 25px rgba(255, 102, 178, 0.4);
-            margin-bottom: 15px;
+            border: 3px solid #ff3385;
+            box-shadow: 0 0 25px rgba(255, 51, 133, 0.55);
+            margin-bottom: 12px;
             background-color: #2b1d3d;
             display: flex;
             justify-content: center;
             align-items: center;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
+
         .avatar-box img {
             width: 100%;
             height: 100%;
             object-fit: cover;
+            object-position: center top;
+            transition: opacity 0.25s ease;
         }
+
+        /* Personality Mode Buttons */
+        .mode-area {
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            gap: 7px;
+            margin-bottom: 10px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px 5px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.08);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .mode-btn.active {
+            background: #ff66b2;
+            border-color: #ff99cc;
+            box-shadow: 0 0 12px rgba(255,102,178,0.4);
+        }
+
+        .mode-btn[data-mode="smart"].active {
+            background: #00aaff;
+            border-color: #66d9ff;
+            box-shadow: 0 0 12px rgba(0,170,255,0.5);
+        }
+
+        .mode-btn[data-mode="tsundere"].active {
+            background: #ff3366;
+            border-color: #ff80a0;
+            box-shadow: 0 0 12px rgba(255,51,102,0.5);
+        }
+
+        .mode-btn:active {
+            transform: scale(0.96);
+        }
+
+        .mode-status {
+            font-size: 11px;
+            color: #d9c4ed;
+            margin-bottom: 8px;
+        }
+
         .chat-box {
             width: 90%;
             max-width: 400px;
             flex: 1;
+            min-height: 0;
             background: rgba(255, 255, 255, 0.08);
             border-radius: 15px;
             padding: 15px;
@@ -55,40 +120,51 @@
             gap: 10px;
             margin-bottom: 10px;
         }
+
         .msg {
             padding: 10px 14px;
             border-radius: 15px;
             max-width: 80%;
             font-size: 14px;
-            line-height: 1.4;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
         }
+
         .user {
             background: #ff66b2;
             align-self: flex-end;
             border-bottom-right-radius: 2px;
         }
+
         .ai {
             background: #3d2c59;
             align-self: flex-start;
             border-bottom-left-radius: 2px;
         }
+
         .input-area {
             width: 90%;
             max-width: 400px;
             display: flex;
             gap: 8px;
-            padding-bottom: 20px;
+            padding-bottom: 15px;
+            flex-shrink: 0;
         }
+
         input {
             flex: 1;
+            min-width: 0;
             padding: 12px 15px;
             border-radius: 25px;
             border: none;
             outline: none;
             font-size: 15px;
         }
-        button {
-            padding: 12px 16px;
+
+        .send-btn, #micBtn {
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
             border-radius: 50%;
             border: none;
             background: #ff66b2;
@@ -97,36 +173,89 @@
             cursor: pointer;
             font-size: 16px;
         }
+
         button:active {
             transform: scale(0.95);
         }
+
         .mic-listening {
             background: #ff3333 !important;
             animation: pulse 1s infinite;
         }
+
         @keyframes pulse {
             0% { box-shadow: 0 0 0 0 rgba(255, 51, 51, 0.7); }
             70% { box-shadow: 0 0 0 10px rgba(255, 51, 51, 0); }
             100% { box-shadow: 0 0 0 0 rgba(255, 51, 51, 0); }
         }
+
+        @media (max-height: 650px) {
+            .avatar-box {
+                width: 120px;
+                height: 120px;
+                margin-bottom: 7px;
+            }
+
+            .header {
+                padding: 6px;
+            }
+
+            .mode-area {
+                margin-bottom: 6px;
+            }
+        }
     </style>
 </head>
+
 <body>
 
     <div class="header">✨ Aisha AI ✨</div>
 
-    <div class="avatar-box">
-        <img src="https://api.dicebear.com/9.x/adventurer/svg?seed=Aisha" alt="Aisha">
+    <div class="avatar-box" id="avatarBox">
+        <img
+            id="avatarImg"
+            src="/static/tsundere.png"
+            alt="Aisha"
+        >
+    </div>
+
+    <!-- Personality Modes -->
+    <div class="mode-area">
+        <button class="mode-btn" data-mode="sweet" onclick="changeMode('sweet')">
+            🌸 Sweet
+        </button>
+
+        <button class="mode-btn" data-mode="smart" onclick="changeMode('smart')">
+            🧠 Smart
+        </button>
+
+        <button class="mode-btn active" data-mode="tsundere" onclick="changeMode('tsundere')">
+            😼 Tsundere
+        </button>
+    </div>
+
+    <div class="mode-status" id="modeStatus">
+        Current Mode: Tsundere
     </div>
 
     <div class="chat-box" id="chatBox">
-        <div class="msg ai">Hmph! You finally finished building me? What do you want to talk about?</div>
+        <div class="msg ai">
+            Hmph! You finally finished building me?
+            What do you want to talk about?
+        </div>
     </div>
 
     <div class="input-area">
-        <input type="text" id="userInput" placeholder="Say something..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <input
+            type="text"
+            id="userInput"
+            placeholder="Say something..."
+            onkeypress="if(event.key === 'Enter') sendMessage()"
+        >
+
         <button id="micBtn" onclick="startVoice()">🎤</button>
-        <button onclick="sendMessage()">➤</button>
+
+        <button class="send-btn" onclick="sendMessage()">➤</button>
     </div>
 
     <audio id="aiAudio"></audio>
@@ -136,17 +265,76 @@
         const userInput = document.getElementById("userInput");
         const aiAudio = document.getElementById("aiAudio");
         const micBtn = document.getElementById("micBtn");
+        const modeStatus = document.getElementById("modeStatus");
+        const avatarImg = document.getElementById("avatarImg");
+        const avatarBox = document.getElementById("avatarBox");
+
+        // Mode-wise avatar images and glow colors
+        const modeConfig = {
+            sweet: {
+                name: "Sweet 🌸",
+                img: "/static/sweet.png",
+                border: "#ff66b2",
+                glow: "0 0 25px rgba(255, 102, 178, 0.55)"
+            },
+            smart: {
+                name: "Smart 🧠",
+                img: "/static/smart.png",
+                border: "#00c8ff",
+                glow: "0 0 25px rgba(0, 200, 255, 0.55)"
+            },
+            tsundere: {
+                name: "Tsundere 😼",
+                img: "/static/tsundere.png",
+                border: "#ff3366",
+                glow: "0 0 25px rgba(255, 51, 102, 0.55)"
+            }
+        };
+
+        // Default Personality Mode
+        let selectedMode = "tsundere";
 
         function addMessage(text, sender) {
             const div = document.createElement("div");
             div.className = "msg " + sender;
             div.innerText = text;
+
             chatBox.appendChild(div);
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
+        // Personality Mode Change
+        function changeMode(mode) {
+            selectedMode = mode;
+
+            document.querySelectorAll(".mode-btn").forEach(button => {
+                button.classList.toggle(
+                    "active",
+                    button.dataset.mode === mode
+                );
+            });
+
+            const cfg = modeConfig[mode];
+            modeStatus.innerText = "Current Mode: " + cfg.name;
+
+            // Smooth avatar swap
+            avatarImg.style.opacity = "0";
+            setTimeout(() => {
+                avatarImg.src = cfg.img;
+                avatarBox.style.borderColor = cfg.border;
+                avatarBox.style.boxShadow = cfg.glow;
+                avatarImg.style.opacity = "1";
+            }, 180);
+
+            addMessage(
+                "Personality changed to " + cfg.name,
+                "ai"
+            );
+        }
+
         async function sendMessage() {
             const msg = userInput.value.trim();
+
             if (!msg) return;
 
             addMessage(msg, "user");
@@ -155,46 +343,74 @@
             try {
                 const res = await fetch("/ask", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ message: msg })
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: msg,
+                        mode: selectedMode
+                    })
                 });
+
                 const data = await res.json();
+
+                if (!res.ok) {
+                    addMessage(data.reply || "Something went wrong!", "ai");
+                    return;
+                }
+
                 addMessage(data.reply, "ai");
 
                 if (data.audio) {
                     aiAudio.src = data.audio + "?t=" + new Date().getTime();
-                    aiAudio.play();
+
+                    aiAudio.play().catch(error => {
+                        console.log("Audio playback error:", error);
+                    });
                 }
+
             } catch (err) {
+                console.log(err);
                 addMessage("Error connecting to Aisha!", "ai");
             }
         }
 
         function startVoice() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const SpeechRecognition =
+                window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
             if (!SpeechRecognition) {
                 alert("Voice input not supported in this browser. Use Chrome!");
                 return;
             }
+
             const recognition = new SpeechRecognition();
             recognition.lang = "en-US";
+
             micBtn.classList.add("mic-listening");
+
             recognition.start();
 
             recognition.onresult = (event) => {
                 const transcript = event.results[0][0].transcript;
+
                 userInput.value = transcript;
+
                 micBtn.classList.remove("mic-listening");
+
                 sendMessage();
             };
 
             recognition.onerror = () => {
                 micBtn.classList.remove("mic-listening");
             };
+
             recognition.onend = () => {
                 micBtn.classList.remove("mic-listening");
             };
         }
     </script>
+
 </body>
 </html>
