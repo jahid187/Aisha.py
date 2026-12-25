@@ -8,7 +8,7 @@ app = Flask(__name__)
 
 # Render-এর Environment Variables থেকে নিরাপদভাবে API Key নেওয়া হবে
 API_KEY = os.environ.get("GEMINI_API_KEY")
-MODEL = "gemini-2.5-flash"
+MODEL = "gemini-3.5-flash-lite"
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={API_KEY}"
 
 # এআই-এর ব্যক্তিত্ব (Personality)
